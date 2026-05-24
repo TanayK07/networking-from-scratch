@@ -1,19 +1,19 @@
 CC      ?= gcc
-CFLAGS  ?= -O0 -g -Wall -Wextra -Werror -std=c11 -I.. $(EXTRA_CFLAGS)
+CFLAGS  ?= -O2 -g -Wall -Wextra -Wpedantic -Werror -std=c11 -I.. $(EXTRA_CFLAGS)
 LDFLAGS ?= $(EXTRA_LDFLAGS)
 
-TEST_BIN := test_quic
-LESSON_C := ../quic.c
+BIN := test_packet
 
-.PHONY: all test clean
+.PHONY: all clean run
 
-all: test
+all: run
 
-test: $(TEST_BIN)
-	./$(TEST_BIN)
+$(BIN): test_packet.c ../quic_packet.c ../quic_packet.h
+	$(CC) $(CFLAGS) -o $@ test_packet.c ../quic_packet.c $(LDFLAGS)
 
-$(TEST_BIN): test_quic.c $(LESSON_C) ../quic.h
-	$(CC) $(CFLAGS) -o $@ test_quic.c $(LESSON_C) $(LDFLAGS)
+run: $(BIN)
+	./$(BIN)
+	@echo "All QUIC packet tests passed."
 
 clean:
-	rm -f $(TEST_BIN) *.o
+	rm -f $(BIN) test_quic *.o

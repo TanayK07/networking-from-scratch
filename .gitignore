@@ -8,7 +8,12 @@ node_modules/
 outputs/
 
 # Compiled lesson binaries (no extension)
+phases/01-bits-and-wires/01-what-is-a-network/network_demo
 phases/01-bits-and-wires/02-bits-bytes-endianness/endian
+phases/01-bits-and-wires/06-modulation-in-90-seconds/modulation
+phases/01-bits-and-wires/07-channel-capacity-nyquist-shannon/channel_demo
+phases/01-bits-and-wires/11-whats-actually-on-the-wire/wire
+phases/01-bits-and-wires/12-capstone-a-virtual-wire/vwire
 phases/02-link-layer/03-raw-sockets-on-linux-afpacket/sniff
 phases/02-link-layer/06-arp-request-reply/arp_responder
 phases/03-network-layer/01-the-ipv4-header-rfc-791/ipv4_parse
@@ -42,7 +47,15 @@ phases/04-transport/07-the-tcp-header/tcp_parse
 phases/04-transport/08-tcp-checksum/tcp_csum
 phases/04-transport/10-the-tcp-state-machine-11-states/tcp_fsm
 phases/04-transport/12-sequence-number-arithmetic-mod-2/seqnum
+phases/02-link-layer/04-tun-vs-tap-devices/tuntap
+phases/02-link-layer/05-send-your-first-frame/frame
+phases/02-link-layer/09-spanning-tree-stp-intuition/stp_demo
 phases/02-link-layer/10-switching-tables-and-mac-learning/mac_learn
+phases/02-link-layer/11-promiscuous-mode/promisc_demo
+phases/02-link-layer/13-ethernet-jumbo-frames-and-mtu/mtu_tool
+phases/02-link-layer/16-80211-frame-types/wifi_parse
+phases/02-link-layer/17-bridges-in-linux/bridge_demo
+phases/02-link-layer/18-capstone-a-tiny-l2-switch/l2switch
 phases/02-link-layer/14-wake-on-lan/wol_tool
 phases/02-link-layer/15-ppp-and-slip-briefly/slip_ppp
 phases/03-network-layer/05-the-routing-table/rtable
@@ -69,12 +82,18 @@ phases/04-transport/28-tcp-bbr-with-software-pacing/bbr
 phases/04-transport/31-explicit-congestion-notification-ecn/ecn
 phases/04-transport/32-tcp-keepalive/keepalive_demo
 phases/04-transport/33-connection-tracking-from-outside/conntrack
+phases/04-transport/35-quic-overview-rfc-9000/quic_varint
 phases/04-transport/36-quic-packets-and-frames/quic
+phases/04-transport/36-quic-packets-and-frames/quic_packet
+phases/04-transport/37-quic-streams/quic_stream
+phases/04-transport/38-quic-connection-migration/quic_migration
+phases/04-transport/39-quic-congestion-control/quic_cc
 phases/05-sockets-io-models/01-the-berkeley-sockets-api/bsock
 phases/05-sockets-io-models/02-address-families/addr
 phases/05-sockets-io-models/04-blocking-vs-nonblocking/nonblock
 phases/05-sockets-io-models/05-select-and-poll/selectpoll
 phases/05-sockets-io-models/11-scattergather-readv-writev/iovec
+phases/06-application-protocols/01-dns-message-format-rfc-1035/dns_parse
 phases/06-application-protocols/02-a-dns-resolver-from-scratch/dns_resolver
 phases/06-application-protocols/03-authoritative-dns-server/dns_auth
 phases/06-application-protocols/04-dns-over-udp-then-tcp/dns_transport
@@ -86,6 +105,7 @@ phases/06-application-protocols/12-http2-binary-framing/h2frame
 phases/06-application-protocols/13-hpack-header-compression/hpack
 phases/06-application-protocols/20-ntp-and-sntp-client/ntp
 phases/06-application-protocols/21-syslog-rfc-5424/syslog5424
+phases/06-application-protocols/08-http10-and-http11-parser/http_parse
 phases/06-application-protocols/25-http11-with-virtual-hosts/vhost
 phases/06-application-protocols/27-url-encoding-mime-types/urlenc
 phases/06-application-protocols/28-cookies-and-session-management/cookie
