@@ -1,18 +1,17 @@
 /*
  * test_packet.c -- Tests for QUIC packet header parsing and frame classification
  */
+#include "quic_packet.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#include "quic_packet.h"
 
 /* ---- Long Header round-trip ----------------------------------------- */
 
-static struct quic_long_hdr make_long_hdr(int pkt_type)
-{
+static struct quic_long_hdr make_long_hdr(int pkt_type) {
     struct quic_long_hdr hdr = {0};
-    hdr.first_byte = QUIC_HEADER_FORM_BIT | QUIC_FIXED_BIT |
-                     (uint8_t)(pkt_type << QUIC_LONG_TYPE_SHIFT);
+    hdr.first_byte =
+        QUIC_HEADER_FORM_BIT | QUIC_FIXED_BIT | (uint8_t)(pkt_type << QUIC_LONG_TYPE_SHIFT);
     hdr.version = QUIC_VERSION_1;
     hdr.dcid_len = 8;
     memcpy(hdr.dcid, "\x83\x94\xc8\xf0\x3e\x51\x57\x08", 8);
@@ -21,8 +20,7 @@ static struct quic_long_hdr make_long_hdr(int pkt_type)
     return hdr;
 }
 
-static void test_long_hdr_initial(void)
-{
+static void test_long_hdr_initial(void) {
     struct quic_long_hdr hdr = make_long_hdr(QUIC_PKT_INITIAL);
     uint8_t buf[64];
     size_t n = quic_long_hdr_build(&hdr, buf, sizeof(buf));
@@ -40,8 +38,7 @@ static void test_long_hdr_initial(void)
     assert(consumed == n);
 }
 
-static void test_long_hdr_0rtt(void)
-{
+static void test_long_hdr_0rtt(void) {
     struct quic_long_hdr hdr = make_long_hdr(QUIC_PKT_0RTT);
     uint8_t buf[64];
     size_t n = quic_long_hdr_build(&hdr, buf, sizeof(buf));
@@ -53,8 +50,7 @@ static void test_long_hdr_0rtt(void)
     assert(quic_long_hdr_type(parsed.first_byte) == QUIC_PKT_0RTT);
 }
 
-static void test_long_hdr_handshake(void)
-{
+static void test_long_hdr_handshake(void) {
     struct quic_long_hdr hdr = make_long_hdr(QUIC_PKT_HANDSHAKE);
     uint8_t buf[64];
     size_t n = quic_long_hdr_build(&hdr, buf, sizeof(buf));
@@ -66,8 +62,7 @@ static void test_long_hdr_handshake(void)
     assert(quic_long_hdr_type(parsed.first_byte) == QUIC_PKT_HANDSHAKE);
 }
 
-static void test_long_hdr_retry(void)
-{
+static void test_long_hdr_retry(void) {
     struct quic_long_hdr hdr = make_long_hdr(QUIC_PKT_RETRY);
     uint8_t buf[64];
     size_t n = quic_long_hdr_build(&hdr, buf, sizeof(buf));
@@ -81,8 +76,7 @@ static void test_long_hdr_retry(void)
 
 /* ---- Short Header --------------------------------------------------- */
 
-static void test_short_hdr_roundtrip(void)
-{
+static void test_short_hdr_roundtrip(void) {
     struct quic_short_hdr hdr = {0};
     hdr.first_byte = QUIC_FIXED_BIT | QUIC_SHORT_SPIN_BIT | QUIC_SHORT_KEY_PHASE;
     hdr.dcid_len = 8;
@@ -90,7 +84,7 @@ static void test_short_hdr_roundtrip(void)
 
     uint8_t buf[64];
     size_t n = quic_short_hdr_build(&hdr, buf, sizeof(buf));
-    assert(n == 9);  /* 1 byte first + 8 DCID */
+    assert(n == 9); /* 1 byte first + 8 DCID */
 
     struct quic_short_hdr parsed;
     size_t consumed;
@@ -103,24 +97,21 @@ static void test_short_hdr_roundtrip(void)
 
 /* ---- Error cases ---------------------------------------------------- */
 
-static void test_reject_truncated_long(void)
-{
-    uint8_t buf[] = {0xc0, 0x00, 0x00};  /* too short */
+static void test_reject_truncated_long(void) {
+    uint8_t buf[] = {0xc0, 0x00, 0x00}; /* too short */
     struct quic_long_hdr hdr;
     size_t consumed;
     assert(quic_long_hdr_parse(buf, sizeof(buf), &hdr, &consumed) == -1);
 }
 
-static void test_reject_truncated_short(void)
-{
-    uint8_t buf[] = {0x40, 0xDE};  /* says DCID is 8 but only 1 byte */
+static void test_reject_truncated_short(void) {
+    uint8_t buf[] = {0x40, 0xDE}; /* says DCID is 8 but only 1 byte */
     struct quic_short_hdr hdr;
     size_t consumed;
     assert(quic_short_hdr_parse(buf, sizeof(buf), 8, &hdr, &consumed) == -1);
 }
 
-static void test_reject_short_as_long(void)
-{
+static void test_reject_short_as_long(void) {
     /* First byte has Header Form = 0, should not parse as long */
     uint8_t buf[32] = {0x40};
     struct quic_long_hdr hdr;
@@ -128,8 +119,7 @@ static void test_reject_short_as_long(void)
     assert(quic_long_hdr_parse(buf, sizeof(buf), &hdr, &consumed) == -1);
 }
 
-static void test_dcid_max_20(void)
-{
+static void test_dcid_max_20(void) {
     /* DCID len = 21 → reject */
     uint8_t buf[64] = {0xc0, 0x00, 0x00, 0x00, 0x01, 21};
     struct quic_long_hdr hdr;
@@ -139,8 +129,7 @@ static void test_dcid_max_20(void)
 
 /* ---- Header Form bit ------------------------------------------------ */
 
-static void test_header_form_bit(void)
-{
+static void test_header_form_bit(void) {
     assert(quic_is_long_header(0xC0) == 1);
     assert(quic_is_long_header(0x80) == 1);
     assert(quic_is_long_header(0x40) == 0);
@@ -149,8 +138,7 @@ static void test_header_form_bit(void)
 
 /* ---- Frame names ---------------------------------------------------- */
 
-static void test_frame_names(void)
-{
+static void test_frame_names(void) {
     assert(strcmp(quic_frame_name(0x00), "PADDING") == 0);
     assert(strcmp(quic_frame_name(0x01), "PING") == 0);
     assert(strcmp(quic_frame_name(0x02), "ACK") == 0);
@@ -174,8 +162,7 @@ static void test_frame_names(void)
 
 /* ---- Frame-allowed-in-packet ---------------------------------------- */
 
-static void test_frame_allowed_initial(void)
-{
+static void test_frame_allowed_initial(void) {
     /* ACK and CRYPTO allowed in Initial */
     assert(quic_frame_allowed(0x02, QUIC_PKTCTX_INITIAL) == 1);
     assert(quic_frame_allowed(0x06, QUIC_PKTCTX_INITIAL) == 1);
@@ -189,8 +176,7 @@ static void test_frame_allowed_initial(void)
     assert(quic_frame_allowed(0x1e, QUIC_PKTCTX_INITIAL) == 0);
 }
 
-static void test_frame_allowed_0rtt(void)
-{
+static void test_frame_allowed_0rtt(void) {
     /* STREAM allowed in 0-RTT */
     assert(quic_frame_allowed(0x08, QUIC_PKTCTX_0RTT) == 1);
     /* ACK forbidden in 0-RTT */
@@ -199,8 +185,7 @@ static void test_frame_allowed_0rtt(void)
     assert(quic_frame_allowed(0x06, QUIC_PKTCTX_0RTT) == 0);
 }
 
-static void test_frame_allowed_1rtt(void)
-{
+static void test_frame_allowed_1rtt(void) {
     /* Everything allowed in 1-RTT */
     assert(quic_frame_allowed(0x00, QUIC_PKTCTX_1RTT) == 1);
     assert(quic_frame_allowed(0x02, QUIC_PKTCTX_1RTT) == 1);
@@ -211,8 +196,7 @@ static void test_frame_allowed_1rtt(void)
     assert(quic_frame_allowed(0x1d, QUIC_PKTCTX_1RTT) == 1);
 }
 
-static void test_frame_allowed_handshake(void)
-{
+static void test_frame_allowed_handshake(void) {
     /* ACK and CRYPTO allowed */
     assert(quic_frame_allowed(0x02, QUIC_PKTCTX_HANDSHAKE) == 1);
     assert(quic_frame_allowed(0x06, QUIC_PKTCTX_HANDSHAKE) == 1);
@@ -224,8 +208,7 @@ static void test_frame_allowed_handshake(void)
 
 /* ---- Packet type names ---------------------------------------------- */
 
-static void test_pkt_type_names(void)
-{
+static void test_pkt_type_names(void) {
     assert(strcmp(quic_pkt_type_name(QUIC_PKT_INITIAL), "Initial") == 0);
     assert(strcmp(quic_pkt_type_name(QUIC_PKT_0RTT), "0-RTT") == 0);
     assert(strcmp(quic_pkt_type_name(QUIC_PKT_HANDSHAKE), "Handshake") == 0);
@@ -234,8 +217,7 @@ static void test_pkt_type_names(void)
 
 /* ---- Empty CIDs ----------------------------------------------------- */
 
-static void test_empty_cids(void)
-{
+static void test_empty_cids(void) {
     struct quic_long_hdr hdr = {0};
     hdr.first_byte = QUIC_HEADER_FORM_BIT | QUIC_FIXED_BIT;
     hdr.version = QUIC_VERSION_1;
@@ -244,7 +226,7 @@ static void test_empty_cids(void)
 
     uint8_t buf[64];
     size_t n = quic_long_hdr_build(&hdr, buf, sizeof(buf));
-    assert(n == 7);  /* 1 + 4 + 1 + 0 + 1 + 0 */
+    assert(n == 7); /* 1 + 4 + 1 + 0 + 1 + 0 */
 
     struct quic_long_hdr parsed;
     size_t consumed;
@@ -255,8 +237,7 @@ static void test_empty_cids(void)
 
 /* ---- Main ----------------------------------------------------------- */
 
-int main(void)
-{
+int main(void) {
     test_long_hdr_initial();
     test_long_hdr_0rtt();
     test_long_hdr_handshake();

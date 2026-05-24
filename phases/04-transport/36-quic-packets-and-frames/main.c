@@ -5,29 +5,29 @@
  *   ./quic_packet           # builds all four long header types + short header
  *   ./quic_packet -p <hex>  # parse hex bytes as QUIC header
  */
+#include "quic_packet.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "quic_packet.h"
 
-static void print_hex(const uint8_t *buf, size_t len)
-{
+static void print_hex(const uint8_t *buf, size_t len) {
     for (size_t i = 0; i < len; i++)
         printf("%02x%s", buf[i], i + 1 < len ? " " : "");
 }
 
-static void print_cid(const uint8_t *cid, uint8_t len)
-{
-    if (len == 0) { printf("(empty)"); return; }
+static void print_cid(const uint8_t *cid, uint8_t len) {
+    if (len == 0) {
+        printf("(empty)");
+        return;
+    }
     for (uint8_t i = 0; i < len; i++)
         printf("%02x", cid[i]);
 }
 
-static void build_and_show(int pkt_type)
-{
+static void build_and_show(int pkt_type) {
     struct quic_long_hdr hdr = {0};
-    hdr.first_byte = QUIC_HEADER_FORM_BIT | QUIC_FIXED_BIT |
-                     (uint8_t)(pkt_type << QUIC_LONG_TYPE_SHIFT);
+    hdr.first_byte =
+        QUIC_HEADER_FORM_BIT | QUIC_FIXED_BIT | (uint8_t)(pkt_type << QUIC_LONG_TYPE_SHIFT);
     hdr.version = QUIC_VERSION_1;
     hdr.dcid_len = 8;
     memcpy(hdr.dcid, "\x83\x94\xc8\xf0\x3e\x51\x57\x08", 8);
@@ -46,8 +46,7 @@ static void build_and_show(int pkt_type)
     size_t consumed;
     if (quic_long_hdr_parse(buf, n, &parsed, &consumed) == 0) {
         printf("  → type=%s version=0x%08x DCID=",
-               quic_pkt_type_name(quic_long_hdr_type(parsed.first_byte)),
-               parsed.version);
+               quic_pkt_type_name(quic_long_hdr_type(parsed.first_byte)), parsed.version);
         print_cid(parsed.dcid, parsed.dcid_len);
         printf(" SCID=");
         print_cid(parsed.scid, parsed.scid_len);
@@ -55,8 +54,7 @@ static void build_and_show(int pkt_type)
     }
 }
 
-static void show_short_header(void)
-{
+static void show_short_header(void) {
     struct quic_short_hdr hdr = {0};
     hdr.first_byte = QUIC_FIXED_BIT | QUIC_SHORT_SPIN_BIT;
     hdr.dcid_len = 8;
@@ -76,26 +74,25 @@ static void show_short_header(void)
         print_cid(parsed.dcid, parsed.dcid_len);
         printf(" spin=%d key_phase=%d (%zu bytes consumed)\n",
                (parsed.first_byte & QUIC_SHORT_SPIN_BIT) ? 1 : 0,
-               (parsed.first_byte & QUIC_SHORT_KEY_PHASE) ? 1 : 0,
-               consumed);
+               (parsed.first_byte & QUIC_SHORT_KEY_PHASE) ? 1 : 0, consumed);
     }
 }
 
-static int hex_to_bytes(const char *hex, uint8_t *out, size_t max, size_t *len)
-{
+static int hex_to_bytes(const char *hex, uint8_t *out, size_t max, size_t *len) {
     size_t slen = strlen(hex);
-    if (slen % 2 != 0 || slen / 2 > max) return -1;
+    if (slen % 2 != 0 || slen / 2 > max)
+        return -1;
     for (size_t i = 0; i < slen; i += 2) {
         unsigned int b;
-        if (sscanf(hex + i, "%2x", &b) != 1) return -1;
+        if (sscanf(hex + i, "%2x", &b) != 1)
+            return -1;
         out[i / 2] = (uint8_t)b;
     }
     *len = slen / 2;
     return 0;
 }
 
-static void parse_hex_input(const char *hex)
-{
+static void parse_hex_input(const char *hex) {
     uint8_t buf[1500];
     size_t len;
     if (hex_to_bytes(hex, buf, sizeof(buf), &len) != 0) {
@@ -113,8 +110,7 @@ static void parse_hex_input(const char *hex)
         size_t consumed;
         if (quic_long_hdr_parse(buf, len, &hdr, &consumed) == 0) {
             printf("Long Header: type=%s version=0x%08x\n",
-                   quic_pkt_type_name(quic_long_hdr_type(hdr.first_byte)),
-                   hdr.version);
+                   quic_pkt_type_name(quic_long_hdr_type(hdr.first_byte)), hdr.version);
             printf("  DCID (%u bytes): ", hdr.dcid_len);
             print_cid(hdr.dcid, hdr.dcid_len);
             printf("\n  SCID (%u bytes): ", hdr.scid_len);
@@ -128,8 +124,7 @@ static void parse_hex_input(const char *hex)
     }
 }
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char *argv[]) {
     if (argc >= 3 && strcmp(argv[1], "-p") == 0) {
         for (int i = 2; i < argc; i++)
             parse_hex_input(argv[i]);
@@ -145,12 +140,11 @@ int main(int argc, char *argv[])
     show_short_header();
 
     printf("\nFrame type names:\n");
-    uint64_t types[] = {0x00,0x01,0x02,0x03,0x04,0x05,0x06,0x07,
-                        0x08,0x0f,0x10,0x11,0x12,0x13,0x14,0x15,
-                        0x16,0x17,0x18,0x19,0x1a,0x1b,0x1c,0x1d,0x1e};
-    for (size_t i = 0; i < sizeof(types)/sizeof(types[0]); i++)
-        printf("  0x%02llx → %s\n", (unsigned long long)types[i],
-               quic_frame_name(types[i]));
+    uint64_t types[] = {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
+                        0x0f, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
+                        0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e};
+    for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); i++)
+        printf("  0x%02llx → %s\n", (unsigned long long)types[i], quic_frame_name(types[i]));
 
     return 0;
 }

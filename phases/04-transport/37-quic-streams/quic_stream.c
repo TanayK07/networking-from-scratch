@@ -7,9 +7,9 @@
  *
  * Depends on the varint codec from Lesson 35.
  */
-#include <string.h>
 #include "quic_stream.h"
 #include "../35-quic-overview-rfc-9000/quic_varint.h"
+#include <string.h>
 
 /* ---------------------------------------------------------------
  * Stream classification (RFC 9000, §2.1)
@@ -19,21 +19,24 @@
  *   bit 1 → direction (0 = bidi, 1 = uni)
  * --------------------------------------------------------------- */
 
-void quic_stream_classify(uint64_t stream_id, struct quic_stream_info *info)
-{
+void quic_stream_classify(uint64_t stream_id, struct quic_stream_info *info) {
     info->initiator = (int)(stream_id & 0x01);
     info->direction = (int)((stream_id >> 1) & 0x01);
     info->seq = stream_id >> 2;
 }
 
-const char *quic_stream_type_name(uint64_t stream_id)
-{
+const char *quic_stream_type_name(uint64_t stream_id) {
     switch (stream_id & 0x03) {
-    case 0x00: return "client-bidi";
-    case 0x01: return "server-bidi";
-    case 0x02: return "client-uni";
-    case 0x03: return "server-uni";
-    default:   return "unknown";  /* unreachable */
+    case 0x00:
+        return "client-bidi";
+    case 0x01:
+        return "server-bidi";
+    case 0x02:
+        return "client-uni";
+    case 0x03:
+        return "server-uni";
+    default:
+        return "unknown"; /* unreachable */
     }
 }
 
@@ -48,18 +51,15 @@ const char *quic_stream_type_name(uint64_t stream_id)
  *   Stream Data (..)
  * --------------------------------------------------------------- */
 
-int quic_stream_frame_build(uint64_t stream_id, uint64_t offset,
-                            const uint8_t *data, size_t data_len,
-                            int flags,
-                            uint8_t *buf, size_t len, size_t *written)
-{
+int quic_stream_frame_build(uint64_t stream_id, uint64_t offset, const uint8_t *data,
+                            size_t data_len, int flags, uint8_t *buf, size_t len, size_t *written) {
     size_t pos = 0;
 
     /* Type byte: base 0x08 OR'd with flags */
     uint8_t type = QUIC_STREAM_TYPE_BASE | (uint8_t)(flags & 0x07);
 
     /* Calculate total size needed */
-    size_t need = 1;  /* type byte */
+    size_t need = 1; /* type byte */
     need += quic_varint_len(stream_id);
     if (flags & QUIC_STREAM_OFF_BIT)
         need += quic_varint_len(offset);
@@ -109,9 +109,8 @@ int quic_stream_frame_build(uint64_t stream_id, uint64_t offset,
  * STREAM frame parser (RFC 9000, §19.8)
  * --------------------------------------------------------------- */
 
-int quic_stream_frame_parse(const uint8_t *buf, size_t len,
-                            struct quic_stream_frame *out, size_t *consumed)
-{
+int quic_stream_frame_parse(const uint8_t *buf, size_t len, struct quic_stream_frame *out,
+                            size_t *consumed) {
     if (len < 1)
         return -1;
 
@@ -177,16 +176,14 @@ int quic_stream_frame_parse(const uint8_t *buf, size_t len,
  * and merge on insert, which is O(n) but clear and correct.
  * --------------------------------------------------------------- */
 
-void quic_stream_reasm_init(struct quic_stream_reasm *r)
-{
+void quic_stream_reasm_init(struct quic_stream_reasm *r) {
     memset(r, 0, sizeof(*r));
 }
 
 /* Insert and merge a chunk into the sorted chunk list.
  * Maintains the invariant: chunks are sorted by offset and
  * non-overlapping after each insert. */
-static void merge_chunks(struct quic_stream_reasm *r)
-{
+static void merge_chunks(struct quic_stream_reasm *r) {
     if (r->num_chunks < 2)
         return;
 
@@ -220,12 +217,10 @@ static void merge_chunks(struct quic_stream_reasm *r)
     r->num_chunks = write + 1;
 }
 
-int quic_stream_reasm_insert(struct quic_stream_reasm *r,
-                             uint64_t offset, const uint8_t *data,
-                             size_t len, int fin)
-{
+int quic_stream_reasm_insert(struct quic_stream_reasm *r, uint64_t offset, const uint8_t *data,
+                             size_t len, int fin) {
     if (len == 0 && !fin)
-        return 0;  /* nothing to do */
+        return 0; /* nothing to do */
 
     uint64_t end = offset + len;
 
@@ -266,8 +261,7 @@ int quic_stream_reasm_insert(struct quic_stream_reasm *r,
     return 0;
 }
 
-uint64_t quic_stream_reasm_readable(const struct quic_stream_reasm *r)
-{
+uint64_t quic_stream_reasm_readable(const struct quic_stream_reasm *r) {
     if (r->num_chunks == 0)
         return 0;
     if (r->chunks[0].offset != 0)
@@ -275,8 +269,7 @@ uint64_t quic_stream_reasm_readable(const struct quic_stream_reasm *r)
     return r->chunks[0].len;
 }
 
-int quic_stream_reasm_complete(const struct quic_stream_reasm *r)
-{
+int quic_stream_reasm_complete(const struct quic_stream_reasm *r) {
     if (!r->fin_received)
         return 0;
     uint64_t readable = quic_stream_reasm_readable(r);

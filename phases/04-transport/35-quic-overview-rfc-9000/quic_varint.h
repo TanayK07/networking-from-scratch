@@ -16,21 +16,19 @@
  *   11 → 8 bytes (62 usable bits, max 4611686018427387903)
  * --------------------------------------------------------------- */
 
-#define QUIC_VARINT_MAX ((uint64_t)4611686018427387903ULL)  /* 2^62 - 1 */
+#define QUIC_VARINT_MAX ((uint64_t)4611686018427387903ULL) /* 2^62 - 1 */
 
 /* Decode a variable-length integer from buf[0..len).
  * On success: stores the decoded value in *out, the number of bytes
  * consumed in *consumed, and returns 0.
  * On error (truncated input): returns -1 and does not modify *out. */
-int quic_varint_decode(const uint8_t *buf, size_t len, uint64_t *out,
-                       size_t *consumed);
+int quic_varint_decode(const uint8_t *buf, size_t len, uint64_t *out, size_t *consumed);
 
 /* Encode a variable-length integer into buf[0..len).
  * Picks the smallest encoding that fits val.
  * On success: stores the number of bytes written in *written, returns 0.
  * On error (val > QUIC_VARINT_MAX, or buffer too small): returns -1. */
-int quic_varint_encode(uint64_t val, uint8_t *buf, size_t len,
-                       size_t *written);
+int quic_varint_encode(uint64_t val, uint8_t *buf, size_t len, size_t *written);
 
 /* Return the number of bytes needed to encode val.
  * Returns 0 if val > QUIC_VARINT_MAX. */

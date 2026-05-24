@@ -14,36 +14,33 @@
  *   ./quic_migration newcid     # NEW_CONNECTION_ID frame only
  *   ./quic_migration migrate    # migration simulation only
  */
+#include "quic_migration.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "quic_migration.h"
 
-static void print_hex(const uint8_t *buf, size_t len)
-{
+static void print_hex(const uint8_t *buf, size_t len) {
     for (size_t i = 0; i < len; i++)
         printf("%02x%s", buf[i], i + 1 < len ? " " : "");
 }
 
-static void print_cid(const uint8_t *cid, uint8_t len)
-{
-    if (len == 0) { printf("(empty)"); return; }
+static void print_cid(const uint8_t *cid, uint8_t len) {
+    if (len == 0) {
+        printf("(empty)");
+        return;
+    }
     for (uint8_t i = 0; i < len; i++)
         printf("%02x", cid[i]);
 }
 
-static void print_addr(struct quic_peer_addr addr)
-{
-    printf("%u.%u.%u.%u:%u",
-           (addr.ip >> 24) & 0xFF, (addr.ip >> 16) & 0xFF,
-           (addr.ip >> 8)  & 0xFF,  addr.ip        & 0xFF,
-           addr.port);
+static void print_addr(struct quic_peer_addr addr) {
+    printf("%u.%u.%u.%u:%u", (addr.ip >> 24) & 0xFF, (addr.ip >> 16) & 0xFF, (addr.ip >> 8) & 0xFF,
+           addr.ip & 0xFF, addr.port);
 }
 
 /* ---- Demo: PATH_CHALLENGE / PATH_RESPONSE ----------------------------- */
 
-static void demo_path_challenge(void)
-{
+static void demo_path_challenge(void) {
     printf("=== PATH_CHALLENGE / PATH_RESPONSE ===\n\n");
 
     /* Build a PATH_CHALLENGE */
@@ -90,8 +87,7 @@ static void demo_path_challenge(void)
 
 /* ---- Demo: NEW_CONNECTION_ID frame ------------------------------------ */
 
-static void demo_new_cid(void)
-{
+static void demo_new_cid(void) {
     printf("=== NEW_CONNECTION_ID frame ===\n\n");
 
     struct quic_new_cid_frame f = {0};
@@ -101,7 +97,8 @@ static void demo_new_cid(void)
     memcpy(f.cid, "\x01\x02\x03\x04\x05\x06\x07\x08", 8);
     memcpy(f.stateless_reset_token,
            "\xa0\xa1\xa2\xa3\xa4\xa5\xa6\xa7"
-           "\xa8\xa9\xaa\xab\xac\xad\xae\xaf", 16);
+           "\xa8\xa9\xaa\xab\xac\xad\xae\xaf",
+           16);
 
     uint8_t buf[64];
     size_t n = quic_new_cid_build(&f, buf, sizeof(buf));
@@ -113,8 +110,7 @@ static void demo_new_cid(void)
     struct quic_new_cid_frame parsed;
     size_t consumed;
     if (quic_new_cid_parse(buf, n, &parsed, &consumed) == 0) {
-        printf("  Seq=%llu  Retire Prior To=%llu  CID=",
-               (unsigned long long)parsed.seq_num,
+        printf("  Seq=%llu  Retire Prior To=%llu  CID=", (unsigned long long)parsed.seq_num,
                (unsigned long long)parsed.retire_prior_to);
         print_cid(parsed.cid, parsed.cid_len);
         printf("\n  Stateless Reset Token: ");
@@ -126,8 +122,7 @@ static void demo_new_cid(void)
 
 /* ---- Demo: Migration simulation --------------------------------------- */
 
-static void demo_migration(void)
-{
+static void demo_migration(void) {
     printf("=== Connection Migration Simulation ===\n\n");
 
     /* Set up connection table */
@@ -136,10 +131,8 @@ static void demo_migration(void)
 
     /* Client connects from WiFi: 192.168.1.50:12345 */
     uint8_t cid1[] = {0xDE, 0xAD, 0xBE, 0xEF};
-    struct quic_peer_addr wifi = {
-        .ip = (192u << 24) | (168u << 16) | (1u << 8) | 50u,
-        .port = 12345
-    };
+    struct quic_peer_addr wifi = {.ip = (192u << 24) | (168u << 16) | (1u << 8) | 50u,
+                                  .port = 12345};
 
     int idx = quic_conn_table_add(&table, cid1, sizeof(cid1), wifi);
     printf("1. Connection established from WiFi\n");
@@ -155,8 +148,7 @@ static void demo_migration(void)
                           0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10};
     struct quic_cid_entry new_entry;
     quic_issue_cid(&table.conns[idx], cid2, sizeof(cid2), token2, &new_entry);
-    printf("\n2. Issued new CID (seq=%llu): ",
-           (unsigned long long)new_entry.seq_num);
+    printf("\n2. Issued new CID (seq=%llu): ", (unsigned long long)new_entry.seq_num);
     print_cid(cid2, sizeof(cid2));
     printf("\n   Active CIDs: %d\n", table.conns[idx].local_cid_count);
 
@@ -172,10 +164,7 @@ static void demo_migration(void)
     printf("    TCP loses the connection.  QUIC matches by CID.)\n");
 
     /* Client switches to cellular: 10.0.0.1:54321 */
-    struct quic_peer_addr cellular = {
-        .ip = (10u << 24) | 1u,
-        .port = 54321
-    };
+    struct quic_peer_addr cellular = {.ip = (10u << 24) | 1u, .port = 54321};
 
     printf("\n4. Client migrates to cellular network\n");
     printf("   New address: ");
@@ -191,8 +180,8 @@ static void demo_migration(void)
     /* Send PATH_CHALLENGE and receive PATH_RESPONSE */
     printf("\n5. Path validation\n");
     uint8_t frame_buf[64];
-    size_t frame_len = quic_path_challenge_build(
-        &conn->pending_challenge, frame_buf, sizeof(frame_buf));
+    size_t frame_len =
+        quic_path_challenge_build(&conn->pending_challenge, frame_buf, sizeof(frame_buf));
     printf("   Sending PATH_CHALLENGE: ");
     print_hex(frame_buf, frame_len);
     printf("\n");
@@ -219,8 +208,8 @@ static void demo_migration(void)
 
     /* Verify connection is still reachable by new CID */
     found2 = quic_match_connection(&table, cid2, sizeof(cid2));
-    printf("\n7. Connection still reachable by new CID: %s (conn %d)\n",
-           found2 >= 0 ? "YES" : "NO", found2);
+    printf("\n7. Connection still reachable by new CID: %s (conn %d)\n", found2 >= 0 ? "YES" : "NO",
+           found2);
 
     /* Old CID retired — should not match */
     found1 = quic_match_connection(&table, cid1, sizeof(cid1));
@@ -234,8 +223,7 @@ static void demo_migration(void)
 
 /* ---- Main ------------------------------------------------------------- */
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char *argv[]) {
     if (argc >= 2 && strcmp(argv[1], "challenge") == 0) {
         demo_path_challenge();
         return 0;

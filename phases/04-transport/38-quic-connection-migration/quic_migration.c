@@ -5,8 +5,8 @@
  * (NEW_CONNECTION_ID, RETIRE_CONNECTION_ID, PATH_CHALLENGE,
  * PATH_RESPONSE frames), and §5.1 (Connection ID management).
  */
-#include <string.h>
 #include "quic_migration.h"
+#include <string.h>
 
 /* ---------------------------------------------------------------
  * PATH_CHALLENGE / PATH_RESPONSE frames
@@ -19,10 +19,8 @@
  * from the PATH_CHALLENGE it replies to (RFC 9000, §8.2.2).
  * --------------------------------------------------------------- */
 
-size_t quic_path_challenge_build(const struct quic_path_challenge *ch,
-                                 uint8_t *buf, size_t len)
-{
-    size_t need = 1 + QUIC_PATH_CHALLENGE_LEN;  /* 9 bytes */
+size_t quic_path_challenge_build(const struct quic_path_challenge *ch, uint8_t *buf, size_t len) {
+    size_t need = 1 + QUIC_PATH_CHALLENGE_LEN; /* 9 bytes */
     if (len < need)
         return 0;
 
@@ -31,10 +29,8 @@ size_t quic_path_challenge_build(const struct quic_path_challenge *ch,
     return need;
 }
 
-int quic_path_challenge_parse(const uint8_t *buf, size_t len,
-                              struct quic_path_challenge *out,
-                              size_t *consumed)
-{
+int quic_path_challenge_parse(const uint8_t *buf, size_t len, struct quic_path_challenge *out,
+                              size_t *consumed) {
     size_t need = 1 + QUIC_PATH_CHALLENGE_LEN;
     if (len < need)
         return -1;
@@ -46,10 +42,8 @@ int quic_path_challenge_parse(const uint8_t *buf, size_t len,
     return 0;
 }
 
-size_t quic_path_response_build(const struct quic_path_challenge *ch,
-                                uint8_t *buf, size_t len)
-{
-    size_t need = 1 + QUIC_PATH_CHALLENGE_LEN;  /* 9 bytes */
+size_t quic_path_response_build(const struct quic_path_challenge *ch, uint8_t *buf, size_t len) {
+    size_t need = 1 + QUIC_PATH_CHALLENGE_LEN; /* 9 bytes */
     if (len < need)
         return 0;
 
@@ -58,10 +52,8 @@ size_t quic_path_response_build(const struct quic_path_challenge *ch,
     return need;
 }
 
-int quic_path_response_parse(const uint8_t *buf, size_t len,
-                             struct quic_path_challenge *out,
-                             size_t *consumed)
-{
+int quic_path_response_parse(const uint8_t *buf, size_t len, struct quic_path_challenge *out,
+                             size_t *consumed) {
     size_t need = 1 + QUIC_PATH_CHALLENGE_LEN;
     if (len < need)
         return -1;
@@ -74,10 +66,8 @@ int quic_path_response_parse(const uint8_t *buf, size_t len,
 }
 
 int quic_path_validate(const struct quic_path_challenge *challenge,
-                       const struct quic_path_challenge *response)
-{
-    return memcmp(challenge->data, response->data,
-                  QUIC_PATH_CHALLENGE_LEN) == 0 ? 1 : 0;
+                       const struct quic_path_challenge *response) {
+    return memcmp(challenge->data, response->data, QUIC_PATH_CHALLENGE_LEN) == 0 ? 1 : 0;
 }
 
 /* ---------------------------------------------------------------
@@ -96,9 +86,7 @@ int quic_path_validate(const struct quic_path_challenge *challenge,
  * semantics rather than varint codec mechanics (see Lesson 35).
  * --------------------------------------------------------------- */
 
-size_t quic_new_cid_build(const struct quic_new_cid_frame *f,
-                          uint8_t *buf, size_t len)
-{
+size_t quic_new_cid_build(const struct quic_new_cid_frame *f, uint8_t *buf, size_t len) {
     if (f->cid_len == 0 || f->cid_len > QUIC_MAX_CID_LEN)
         return 0;
     if (f->seq_num > 63 || f->retire_prior_to > 63)
@@ -122,10 +110,8 @@ size_t quic_new_cid_build(const struct quic_new_cid_frame *f,
     return pos;
 }
 
-int quic_new_cid_parse(const uint8_t *buf, size_t len,
-                       struct quic_new_cid_frame *out,
-                       size_t *consumed)
-{
+int quic_new_cid_parse(const uint8_t *buf, size_t len, struct quic_new_cid_frame *out,
+                       size_t *consumed) {
     /* Minimum: type(1) + seq(1) + retire(1) + len(1) + cid(1) + token(16) */
     if (len < 4 + 1 + QUIC_STATELESS_RESET_LEN)
         return -1;
@@ -163,9 +149,7 @@ int quic_new_cid_parse(const uint8_t *buf, size_t len,
  *   Sequence Number   (varint)  we use 1-byte encoding (0..63)
  * --------------------------------------------------------------- */
 
-size_t quic_retire_cid_build(const struct quic_retire_cid_frame *f,
-                             uint8_t *buf, size_t len)
-{
+size_t quic_retire_cid_build(const struct quic_retire_cid_frame *f, uint8_t *buf, size_t len) {
     if (f->seq_num > 63)
         return 0;
     if (len < 2)
@@ -176,10 +160,8 @@ size_t quic_retire_cid_build(const struct quic_retire_cid_frame *f,
     return 2;
 }
 
-int quic_retire_cid_parse(const uint8_t *buf, size_t len,
-                          struct quic_retire_cid_frame *out,
-                          size_t *consumed)
-{
+int quic_retire_cid_parse(const uint8_t *buf, size_t len, struct quic_retire_cid_frame *out,
+                          size_t *consumed) {
     if (len < 2)
         return -1;
     if (buf[0] != QUIC_FRAME_RETIRE_CONNECTION_ID)
@@ -201,15 +183,12 @@ int quic_retire_cid_parse(const uint8_t *buf, size_t len,
  * the Connection ID stays the same — so the connection survives.
  * --------------------------------------------------------------- */
 
-void quic_conn_table_init(struct quic_conn_table *table)
-{
+void quic_conn_table_init(struct quic_conn_table *table) {
     memset(table, 0, sizeof(*table));
 }
 
-int quic_conn_table_add(struct quic_conn_table *table,
-                        const uint8_t *initial_cid, uint8_t cid_len,
-                        struct quic_peer_addr addr)
-{
+int quic_conn_table_add(struct quic_conn_table *table, const uint8_t *initial_cid, uint8_t cid_len,
+                        struct quic_peer_addr addr) {
     if (table->count >= QUIC_MAX_CONNECTIONS)
         return -1;
     if (cid_len == 0 || cid_len > QUIC_MAX_CID_LEN)
@@ -230,7 +209,7 @@ int quic_conn_table_add(struct quic_conn_table *table,
     memset(conn, 0, sizeof(*conn));
     conn->active = 1;
     conn->peer_addr = addr;
-    conn->path_validated = 1;  /* initial path is considered valid */
+    conn->path_validated = 1; /* initial path is considered valid */
 
     /* Install the initial CID */
     struct quic_cid_entry *e = &conn->local_cids[0];
@@ -245,9 +224,8 @@ int quic_conn_table_add(struct quic_conn_table *table,
     return idx;
 }
 
-int quic_match_connection(const struct quic_conn_table *table,
-                          const uint8_t *dcid, uint8_t dcid_len)
-{
+int quic_match_connection(const struct quic_conn_table *table, const uint8_t *dcid,
+                          uint8_t dcid_len) {
     /*
      * Scan all connections and all their active (non-retired) CIDs.
      * In production you would use a hash table.  For a teaching
@@ -263,8 +241,7 @@ int quic_match_connection(const struct quic_conn_table *table,
             const struct quic_cid_entry *e = &conn->local_cids[j];
             if (e->retired)
                 continue;
-            if (e->cid_len == dcid_len &&
-                memcmp(e->cid, dcid, dcid_len) == 0)
+            if (e->cid_len == dcid_len && memcmp(e->cid, dcid, dcid_len) == 0)
                 return i;
         }
     }
@@ -275,11 +252,8 @@ int quic_match_connection(const struct quic_conn_table *table,
  * Connection ID manager
  * --------------------------------------------------------------- */
 
-int quic_issue_cid(struct quic_connection *conn,
-                   const uint8_t *cid, uint8_t cid_len,
-                   const uint8_t *reset_token,
-                   struct quic_cid_entry *entry)
-{
+int quic_issue_cid(struct quic_connection *conn, const uint8_t *cid, uint8_t cid_len,
+                   const uint8_t *reset_token, struct quic_cid_entry *entry) {
     if (conn->local_cid_count >= QUIC_MAX_CIDS_PER_CONN)
         return -1;
     if (cid_len == 0 || cid_len > QUIC_MAX_CID_LEN)
@@ -301,9 +275,7 @@ int quic_issue_cid(struct quic_connection *conn,
     return 0;
 }
 
-int quic_retire_cids_prior_to(struct quic_connection *conn,
-                              uint64_t retire_prior_to)
-{
+int quic_retire_cids_prior_to(struct quic_connection *conn, uint64_t retire_prior_to) {
     int retired = 0;
     for (int i = 0; i < conn->local_cid_count; i++) {
         struct quic_cid_entry *e = &conn->local_cids[i];
@@ -315,8 +287,7 @@ int quic_retire_cids_prior_to(struct quic_connection *conn,
     return retired;
 }
 
-const struct quic_cid_entry *quic_active_cid(const struct quic_connection *conn)
-{
+const struct quic_cid_entry *quic_active_cid(const struct quic_connection *conn) {
     const struct quic_cid_entry *best = NULL;
     for (int i = 0; i < conn->local_cid_count; i++) {
         const struct quic_cid_entry *e = &conn->local_cids[i];
@@ -343,12 +314,9 @@ const struct quic_cid_entry *quic_active_cid(const struct quic_connection *conn)
  * traffic by spoofing the source address (RFC 9000, §9.3).
  * --------------------------------------------------------------- */
 
-int quic_detect_migration(struct quic_connection *conn,
-                          struct quic_peer_addr new_addr)
-{
-    if (conn->peer_addr.ip == new_addr.ip &&
-        conn->peer_addr.port == new_addr.port)
-        return 0;  /* same address, no migration */
+int quic_detect_migration(struct quic_connection *conn, struct quic_peer_addr new_addr) {
+    if (conn->peer_addr.ip == new_addr.ip && conn->peer_addr.port == new_addr.port)
+        return 0; /* same address, no migration */
 
     /*
      * Store the new address.  In a real implementation, you would
@@ -366,15 +334,13 @@ int quic_detect_migration(struct quic_connection *conn,
      * We use a simple counter-based fill for testability.
      */
     for (int i = 0; i < QUIC_PATH_CHALLENGE_LEN; i++)
-        conn->pending_challenge.data[i] =
-            (uint8_t)((conn->migration_count * 37 + i * 13) & 0xFF);
+        conn->pending_challenge.data[i] = (uint8_t)((conn->migration_count * 37 + i * 13) & 0xFF);
 
     return 1;
 }
 
 int quic_complete_migration(struct quic_connection *conn,
-                            const struct quic_path_challenge *response)
-{
+                            const struct quic_path_challenge *response) {
     if (!conn->challenge_pending)
         return -1;
 

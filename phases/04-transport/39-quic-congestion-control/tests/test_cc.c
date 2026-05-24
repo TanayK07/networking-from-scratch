@@ -4,15 +4,14 @@
  * Each test pins specific numeric values derived from the RFC constants.
  * No tolerance ranges — values must match exactly.
  */
+#include "quic_cc.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#include "quic_cc.h"
 
 /* ---- Init ---------------------------------------------------------- */
 
-static void test_init_values(void)
-{
+static void test_init_values(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -28,8 +27,7 @@ static void test_init_values(void)
 
 /* ---- Packet sending ------------------------------------------------ */
 
-static void test_packet_sent_tracking(void)
-{
+static void test_packet_sent_tracking(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -47,8 +45,7 @@ static void test_packet_sent_tracking(void)
 
 /* ---- Slow start exponential growth --------------------------------- */
 
-static void test_slow_start_growth(void)
-{
+static void test_slow_start_growth(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -74,23 +71,21 @@ static void test_slow_start_growth(void)
 
 /* ---- RTT estimation ------------------------------------------------ */
 
-static void test_rtt_first_sample(void)
-{
+static void test_rtt_first_sample(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
     quic_cc_on_packet_sent(&cc, 0, 1200, 0, 1);
-    quic_cc_on_ack(&cc, 0, 50000);  /* RTT = 50ms */
+    quic_cc_on_ack(&cc, 0, 50000); /* RTT = 50ms */
 
     assert(cc.rtt.has_sample == 1);
     assert(cc.rtt.smoothed_rtt_us == 50000);
-    assert(cc.rtt.rttvar_us == 25000);  /* sample / 2 */
+    assert(cc.rtt.rttvar_us == 25000); /* sample / 2 */
     assert(cc.rtt.min_rtt_us == 50000);
     assert(cc.rtt.latest_rtt_us == 50000);
 }
 
-static void test_rtt_subsequent_sample(void)
-{
+static void test_rtt_subsequent_sample(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -108,13 +103,12 @@ static void test_rtt_subsequent_sample(void)
     assert(cc.rtt.smoothed_rtt_us == 51250);
     assert(cc.rtt.rttvar_us == 21250);
     assert(cc.rtt.latest_rtt_us == 60000);
-    assert(cc.rtt.min_rtt_us == 50000);  /* min unchanged */
+    assert(cc.rtt.min_rtt_us == 50000); /* min unchanged */
 }
 
 /* ---- Loss detection: packet threshold ------------------------------ */
 
-static void test_loss_packet_threshold(void)
-{
+static void test_loss_packet_threshold(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -133,13 +127,12 @@ static void test_loss_packet_threshold(void)
     int lost = quic_loss_detect(&cc, 100000);
     assert(lost == 1);
     assert(cc.sent[0].lost == 1);
-    assert(cc.sent[4].lost == 0);  /* not enough gap */
+    assert(cc.sent[4].lost == 0); /* not enough gap */
 }
 
 /* ---- Loss detection: time threshold -------------------------------- */
 
-static void test_loss_time_threshold(void)
-{
+static void test_loss_time_threshold(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -165,8 +158,7 @@ static void test_loss_time_threshold(void)
 
 /* ---- Congestion window on loss ------------------------------------- */
 
-static void test_cwnd_on_loss(void)
-{
+static void test_cwnd_on_loss(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -190,8 +182,7 @@ static void test_cwnd_on_loss(void)
 
 /* ---- Multiple losses in same recovery epoch ------------------------ */
 
-static void test_no_double_reduction(void)
-{
+static void test_no_double_reduction(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -207,17 +198,16 @@ static void test_no_double_reduction(void)
 
     /* Lose both — second loss should NOT reduce cwnd again */
     quic_cc_on_loss(&cc, 5);
-    uint64_t cwnd_after_first = cc.cwnd;  /* 9000 */
+    uint64_t cwnd_after_first = cc.cwnd; /* 9000 */
 
     quic_cc_on_loss(&cc, 6);
-    assert(cc.cwnd == cwnd_after_first);  /* still 9000 */
+    assert(cc.cwnd == cwnd_after_first); /* still 9000 */
     assert(cc.state == QUIC_CC_RECOVERY);
 }
 
 /* ---- Congestion avoidance linear growth ----------------------------- */
 
-static void test_congestion_avoidance_growth(void)
-{
+static void test_congestion_avoidance_growth(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -237,8 +227,7 @@ static void test_congestion_avoidance_growth(void)
 
 /* ---- Persistent congestion resets to minimum ----------------------- */
 
-static void test_persistent_congestion(void)
-{
+static void test_persistent_congestion(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -251,25 +240,23 @@ static void test_persistent_congestion(void)
 
     quic_cc_on_persistent_congestion(&cc);
 
-    assert(cc.cwnd == QUIC_MINIMUM_WINDOW);  /* 2400 */
+    assert(cc.cwnd == QUIC_MINIMUM_WINDOW); /* 2400 */
     assert(cc.state == QUIC_CC_SLOW_START);
     assert(cc.bytes_in_flight == 0);
 }
 
 /* ---- PTO computation ----------------------------------------------- */
 
-static void test_pto_no_sample(void)
-{
+static void test_pto_no_sample(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
     /* Before any RTT sample: initial_rtt(333ms) + max_ack_delay(25ms) */
     uint64_t pto = quic_pto_compute(&cc);
-    assert(pto == 333000 + 25000);  /* 358000 us */
+    assert(pto == 333000 + 25000); /* 358000 us */
 }
 
-static void test_pto_with_rtt(void)
-{
+static void test_pto_with_rtt(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -286,8 +273,7 @@ static void test_pto_with_rtt(void)
 
 /* ---- Recovery exit ------------------------------------------------- */
 
-static void test_recovery_exit(void)
-{
+static void test_recovery_exit(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -312,13 +298,12 @@ static void test_recovery_exit(void)
 
 /* ---- Minimum window floor ------------------------------------------ */
 
-static void test_minimum_window_floor(void)
-{
+static void test_minimum_window_floor(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
     /* Set cwnd to something small (just above minimum) */
-    cc.cwnd = QUIC_MINIMUM_WINDOW + 100;  /* 2500 */
+    cc.cwnd = QUIC_MINIMUM_WINDOW + 100; /* 2500 */
 
     /* Send and lose a packet */
     quic_cc_on_packet_sent(&cc, 0, 1200, 0, 1);
@@ -333,16 +318,13 @@ static void test_minimum_window_floor(void)
 
 /* ---- State and space name helpers ---------------------------------- */
 
-static void test_state_names(void)
-{
+static void test_state_names(void) {
     assert(strcmp(quic_cc_state_name(QUIC_CC_SLOW_START), "SlowStart") == 0);
-    assert(strcmp(quic_cc_state_name(QUIC_CC_CONGESTION_AVOIDANCE),
-                 "CongAvoid") == 0);
+    assert(strcmp(quic_cc_state_name(QUIC_CC_CONGESTION_AVOIDANCE), "CongAvoid") == 0);
     assert(strcmp(quic_cc_state_name(QUIC_CC_RECOVERY), "Recovery") == 0);
 }
 
-static void test_pn_space_names(void)
-{
+static void test_pn_space_names(void) {
     assert(strcmp(quic_pn_space_name(QUIC_PN_INITIAL), "Initial") == 0);
     assert(strcmp(quic_pn_space_name(QUIC_PN_HANDSHAKE), "Handshake") == 0);
     assert(strcmp(quic_pn_space_name(QUIC_PN_APPLICATION), "AppData") == 0);
@@ -350,8 +332,7 @@ static void test_pn_space_names(void)
 
 /* ---- Bytes-in-flight bookkeeping ----------------------------------- */
 
-static void test_bytes_in_flight_on_loss(void)
-{
+static void test_bytes_in_flight_on_loss(void) {
     struct quic_cc cc;
     quic_cc_init(&cc);
 
@@ -369,8 +350,7 @@ static void test_bytes_in_flight_on_loss(void)
 
 /* ---- Constant verification ----------------------------------------- */
 
-static void test_constants(void)
-{
+static void test_constants(void) {
     /* Verify RFC 9002 constants are correctly defined */
     assert(QUIC_MAX_DATAGRAM_SIZE == 1200);
     assert(QUIC_INITIAL_WINDOW == 12000);
@@ -384,8 +364,7 @@ static void test_constants(void)
 
 /* ---- Main ---------------------------------------------------------- */
 
-int main(void)
-{
+int main(void) {
     test_init_values();
     test_packet_sent_tracking();
     test_slow_start_growth();

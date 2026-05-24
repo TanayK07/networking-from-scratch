@@ -7,18 +7,19 @@
  */
 #include "quic_varint.h"
 
-size_t quic_varint_len(uint64_t val)
-{
-    if (val <= 63)                return 1;
-    if (val <= 16383)             return 2;
-    if (val <= 1073741823)        return 4;
-    if (val <= QUIC_VARINT_MAX)   return 8;
-    return 0;  /* too large */
+size_t quic_varint_len(uint64_t val) {
+    if (val <= 63)
+        return 1;
+    if (val <= 16383)
+        return 2;
+    if (val <= 1073741823)
+        return 4;
+    if (val <= QUIC_VARINT_MAX)
+        return 8;
+    return 0; /* too large */
 }
 
-int quic_varint_decode(const uint8_t *buf, size_t len, uint64_t *out,
-                       size_t *consumed)
-{
+int quic_varint_decode(const uint8_t *buf, size_t len, uint64_t *out, size_t *consumed) {
     if (len == 0)
         return -1;
 
@@ -41,9 +42,7 @@ int quic_varint_decode(const uint8_t *buf, size_t len, uint64_t *out,
     return 0;
 }
 
-int quic_varint_encode(uint64_t val, uint8_t *buf, size_t len,
-                       size_t *written)
-{
+int quic_varint_encode(uint64_t val, uint8_t *buf, size_t len, size_t *written) {
     size_t need = quic_varint_len(val);
     if (need == 0 || len < need)
         return -1;
@@ -51,11 +50,20 @@ int quic_varint_encode(uint64_t val, uint8_t *buf, size_t len,
     /* Prefix byte to OR into the first encoded byte */
     uint8_t prefix;
     switch (need) {
-    case 1: prefix = 0x00; break;
-    case 2: prefix = 0x40; break;
-    case 4: prefix = 0x80; break;
-    case 8: prefix = 0xC0; break;
-    default: return -1;  /* unreachable */
+    case 1:
+        prefix = 0x00;
+        break;
+    case 2:
+        prefix = 0x40;
+        break;
+    case 4:
+        prefix = 0x80;
+        break;
+    case 8:
+        prefix = 0xC0;
+        break;
+    default:
+        return -1; /* unreachable */
     }
 
     /* Write val in big-endian, then stamp the prefix onto byte 0 */

@@ -5,13 +5,12 @@
  *   ./quic_varint 37 15293 494878333    # encode decimal values
  *   ./quic_varint -d c2197c5eff14e88c   # decode hex bytes
  */
+#include "quic_varint.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "quic_varint.h"
 
-static int hex_to_bytes(const char *hex, uint8_t *out, size_t max, size_t *len)
-{
+static int hex_to_bytes(const char *hex, uint8_t *out, size_t max, size_t *len) {
     size_t slen = strlen(hex);
     if (slen % 2 != 0 || slen / 2 > max)
         return -1;
@@ -25,14 +24,13 @@ static int hex_to_bytes(const char *hex, uint8_t *out, size_t max, size_t *len)
     return 0;
 }
 
-static void encode_and_print(uint64_t val)
-{
+static void encode_and_print(uint64_t val) {
     uint8_t buf[8];
     size_t written;
 
     if (quic_varint_encode(val, buf, sizeof(buf), &written) != 0) {
-        fprintf(stderr, "Error: %llu exceeds QUIC varint maximum (%llu)\n",
-                (unsigned long long)val, (unsigned long long)QUIC_VARINT_MAX);
+        fprintf(stderr, "Error: %llu exceeds QUIC varint maximum (%llu)\n", (unsigned long long)val,
+                (unsigned long long)QUIC_VARINT_MAX);
         return;
     }
 
@@ -42,8 +40,7 @@ static void encode_and_print(uint64_t val)
     printf(" (%zu byte%s)\n", written, written == 1 ? "" : "s");
 }
 
-static void decode_and_print(const uint8_t *buf, size_t len)
-{
+static void decode_and_print(const uint8_t *buf, size_t len) {
     size_t offset = 0;
     while (offset < len) {
         uint64_t val;
@@ -57,15 +54,14 @@ static void decode_and_print(const uint8_t *buf, size_t len)
         printf("Decoding ");
         for (size_t i = 0; i < consumed; i++)
             printf("%02x%s", buf[offset + i], i + 1 < consumed ? " " : "");
-        printf(" → %llu (%zu byte%s)\n",
-               (unsigned long long)val, consumed, consumed == 1 ? "" : "s");
+        printf(" → %llu (%zu byte%s)\n", (unsigned long long)val, consumed,
+               consumed == 1 ? "" : "s");
 
         offset += consumed;
     }
 }
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char *argv[]) {
     if (argc < 2) {
         fprintf(stderr, "Usage: %s <decimal>...       encode values\n", argv[0]);
         fprintf(stderr, "       %s -d <hex>...        decode hex bytes\n", argv[0]);
