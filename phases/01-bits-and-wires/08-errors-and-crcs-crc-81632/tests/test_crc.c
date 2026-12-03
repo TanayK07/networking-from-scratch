@@ -11,6 +11,7 @@
  *   8.  CRC-32 residue check (append CRC to data, re-CRC == constant)
  *   9.  Property: CRC changes when any bit flips
  *   10. Multi-block consistency
+ *   11. All possible byte values (0x00-0xFF)
  *
  * Compile + run:
  *     make
@@ -304,6 +305,30 @@ static void test_multiblock_consistency(void) {
 }
 
 /* ---------------------------------------------------------------
+ * Test 11: All possible byte values
+ *
+ * Exercise every possible byte value from 0x00 through 0xFF in
+ * a single payload. This ensures the CRC lookup tables are tested
+ * across the complete byte input range rather than only a small
+ * set of representative values.
+ * --------------------------------------------------------------- */
+
+static void test_all_byte_values(void) {
+    printf("  all byte values...");
+
+    uint8_t data[256];
+
+    for (int i = 0; i < 256; i++) {
+        data[i] = (uint8_t)i;
+    }
+
+    ASSERT_EQ(nfs_crc8(data, sizeof(data)), 0x14);
+    ASSERT_EQ(nfs_crc16(data, sizeof(data)), 0x3FBD);
+    ASSERT_EQ(nfs_crc32(data, sizeof(data)), 0x29058C73);
+
+    printf(" OK\n");
+}
+/* ---------------------------------------------------------------
  * Main
  * --------------------------------------------------------------- */
 
@@ -319,6 +344,7 @@ int main(void) {
     test_crc32_residue();
     test_bit_flip_detection();
     test_multiblock_consistency();
+    test_all_byte_values();
 
     printf("\n%d/%d passed\n", tests_passed, tests_run);
     if (tests_passed == tests_run) {
